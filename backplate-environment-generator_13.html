@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backplate Environment Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0e11;
+    --surface: #15171c;
+    --surface2: #1c1f26;
+    --surface3: #23272f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #a8c4a2;
+    --accent2: #7aab72;
+    --accent-dim: rgba(168,196,162,0.12);
+    --accent-dim2: rgba(168,196,162,0.06);
+    --text: #f0ede6;
+    --text2: #9a9590;
+    --text3: #5c5a56;
+    --gold: #e8d5a3;
+    --gold-dim: rgba(232,213,163,0.1);
+    --green: #7ec8a4;
+    --green-dim: rgba(126,200,164,0.12);
+    --red: #e07070;
+    --red-dim: rgba(224,112,112,0.1);
+    --blue: #7aafd4;
+    --blue-dim: rgba(122,175,212,0.1);
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .app-shell {
+    display: grid;
+    grid-template-columns: 200px 1fr 360px;
+    grid-template-rows: 56px 1fr;
+    grid-template-areas:
+      "header header header"
+      "nav    main   output";
+    min-height: 100vh;
+  }
+
+  header {
+    grid-area: header;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .logo span { color: var(--text2); font-weight: 400; }
+
+  .hd { width: 1px; height: 20px; background: var(--border2); }
+
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    background: var(--green-dim);
+    border: 1px solid rgba(126,200,164,0.2);
+    color: var(--green);
+    letter-spacing: 0.04em;
+  }
+
+  .target-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .target-bar label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .target-pills { display: flex; gap: 4px; }
+
+  .target-pill {
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  .target-pill:hover { border-color: var(--accent2); color: var(--accent); }
+  .target-pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+  nav {
+    grid-area: nav;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    overflow-y: auto;
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+  }
+
+  .nav-section { padding: 0 12px; margin-bottom: 8px; }
+
+  .nav-label {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 8px 8px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13px;
+    transition: all 0.12s;
+    border: 1px solid transparent;
+    user-select: none;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); border-color: rgba(168,196,162,0.15); color: var(--accent); }
+  .nav-item .nd { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background 0.12s; }
+  .nav-item.active .nd { background: var(--accent); }
+  .nav-item.complete .nd { background: var(--green); }
+
+  .nav-divider { height: 1px; background: var(--border); margin: 12px 8px; }
+
+  main {
+    grid-area: main;
+    overflow-y: auto;
+    padding: 32px;
+  }
+
+  .section { display: none; animation: fadeIn 0.2s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .section-header { margin-bottom: 28px; }
+  .section-number { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent2); letter-spacing: 0.08em; margin-bottom: 4px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .section-desc { font-size: 13px; color: var(--text2); line-height: 1.6; max-width: 520px; }
+
+  .field-group { margin-bottom: 24px; }
+
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+
+  .field-label .opt { color: var(--text3); font-size: 10px; text-transform: none; letter-spacing: 0; }
+
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--accent2); background: var(--surface3); }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239a9590' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+    cursor: pointer;
+  }
+
+  select option { background: #1c1f26; color: #f0ede6; }
+  textarea { resize: vertical; min-height: 76px; line-height: 1.6; }
+
+  .input-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .input-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* PILLS */
+  .pill-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill-grid.col-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+  .pill-grid.col-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .pill-grid.col-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; }
+
+  .pill-option { position: relative; }
+  .pill-option input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .pill-option label {
+    display: flex; align-items: center; justify-content: center;
+    padding: 7px 12px; border-radius: var(--radius);
+    border: 1px solid var(--border2); background: var(--surface2);
+    color: var(--text2); font-size: 12px; cursor: pointer;
+    transition: all 0.12s; text-align: center; line-height: 1.3;
+    min-height: 36px; user-select: none;
+  }
+  .pill-option input:checked + label { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .pill-option label:hover { border-color: var(--accent2); color: var(--text); }
+
+  /* CARD */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 16px; }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600;
+    color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* TOGGLE */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 8px; cursor: pointer;
+  }
+  .toggle-label { font-size: 13px; color: var(--text); }
+  .toggle-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .toggle-switch { width: 36px; height: 20px; background: var(--surface3); border-radius: 10px; position: relative; transition: background 0.2s; flex-shrink: 0; cursor: pointer; border: 1px solid var(--border2); }
+  .toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text3); transition: all 0.2s; }
+  .toggle-switch.on { background: var(--accent-dim); border-color: var(--accent); }
+  .toggle-switch.on::after { left: 18px; background: var(--accent); }
+
+  /* LANDMARK PANEL */
+  .landmark-panel { border: 1px solid rgba(122,175,212,0.2); background: rgba(122,175,212,0.04); border-radius: var(--radius-lg); padding: 16px; margin-top: 12px; display: none; }
+  .landmark-panel.visible { display: block; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: var(--radius);
+    border: 1px solid var(--border2); background: transparent;
+    color: var(--text2); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface3); color: var(--text); }
+  .btn-accent { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .btn-accent:hover { background: rgba(168,196,162,0.2); color: var(--accent); }
+  .btn-success { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .btn-success:hover { background: rgba(126,200,164,0.2); }
+  .btn-danger { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: rgba(224,112,112,0.2); border-color: var(--red); color: var(--red); }
+  .btn-lg { padding: 11px 22px; font-size: 14px; font-weight: 500; }
+
+  .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-row.between { justify-content: space-between; }
+
+  /* TOD TRACK */
+  .tod-track { position: relative; height: 44px; border-radius: var(--radius); overflow: hidden; margin-bottom: 8px; cursor: pointer;
+    background: linear-gradient(to right, #0a0a1a 0%, #1a1a3a 8%, #2a2050 12%, #c4703a 18%, #e8b86a 22%, #87ceeb 30%, #5ab5e8 50%, #87ceeb 68%, #e8aa5a 76%, #c4703a 80%, #2a2050 86%, #1a1a3a 92%, #0a0a1a 100%);
+  }
+  .tod-handle { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 20px; height: 20px; border-radius: 50%; background: white; border: 2px solid rgba(0,0,0,0.3); box-shadow: 0 0 0 2px rgba(255,255,255,0.4); pointer-events: none; }
+  .tod-sublabels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; padding: 0 2px; }
+  .tod-current { text-align: center; margin-top: 6px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); }
+
+  /* WEATHER SLIDER */
+  .weather-track {
+    position: relative; height: 44px; border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 8px; cursor: pointer;
+    background: linear-gradient(to right,
+      #87ceeb 0%,
+      #b8d4e8 11%,
+      #8899aa 22%,
+      #aaa090 33%,
+      #6688aa 44%,
+      #445566 55%,
+      #223344 66%,
+      #aabbcc 77%,
+      #ddeeff 100%
+    );
+  }
+  .weather-handle {
+    position: absolute; top: 50%; transform: translate(-50%,-50%);
+    width: 20px; height: 20px; border-radius: 50%; background: white;
+    border: 2px solid rgba(0,0,0,0.3); box-shadow: 0 0 0 2px rgba(255,255,255,0.4);
+    pointer-events: none;
+  }
+  /* weather-zone-labels replaced by tod-sublabels */
+
+  /* RANGE */
+  input[type="range"] { flex: 1; height: 4px; appearance: none; background: var(--surface3); border-radius: 2px; outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--bg); }
+
+  /* RATIO */
+  .ratio-preview { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+  .ratio-box { background: var(--surface3); border: 1px solid var(--border2); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-family: 'DM Mono', monospace; color: var(--text3); cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+  .ratio-box.selected { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+
+  /* BATCH */
+  .batch-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 6px; }
+  .batch-item .bi-name { flex: 1; font-size: 13px; color: var(--text); }
+  .batch-item .bi-desc { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  /* PRESETS */
+  .preset-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); gap: 8px; margin-bottom: 6px; }
+  .preset-item-name { font-size: 13px; color: var(--text); flex: 1; }
+  .preset-item-meta { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+  .preset-item-actions { display: flex; gap: 4px; }
+  .preset-item-actions button { padding: 3px 8px; font-size: 11px; border-radius: 4px; border: 1px solid var(--border2); background: transparent; cursor: pointer; color: var(--text3); transition: all 0.12s; }
+  .preset-item-actions button:hover { color: var(--text); background: var(--surface3); }
+  .preset-item-actions button.load { color: var(--accent2); }
+  .preset-item-actions button.del { color: var(--red); }
+
+  /* OUTPUT PANEL */
+  .output-panel { grid-area: output; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 56px; height: calc(100vh - 56px); overflow: hidden; }
+  .output-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .output-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+  .output-tabs { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .output-tab { padding: 10px 12px; font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; user-select: none; }
+  .output-tab:hover { color: var(--text2); }
+  .output-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .output-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+  .prompt-block { display: none; }
+  .prompt-block.active { display: block; }
+  .prompt-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; margin-top: 16px; }
+  .prompt-label:first-child { margin-top: 0; }
+  .prompt-text { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+  .prompt-empty { font-size: 12px; color: var(--text3); font-style: italic; text-align: center; padding: 40px 20px; line-height: 1.8; }
+  .output-actions { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+
+  /* INFO BOX */
+  .info-box { background: var(--blue-dim); border: 1px solid rgba(122,175,212,0.2); border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: var(--blue); line-height: 1.6; margin-bottom: 16px; }
+
+  /* SECTION FOOTER */
+  .section-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 32px; margin-top: 32px; border-top: 1px solid var(--border); }
+
+  input[type="checkbox"] { appearance: none; width: 15px; height: 15px; border: 1px solid var(--border2); border-radius: 3px; background: var(--surface2); cursor: pointer; position: relative; flex-shrink: 0; transition: all 0.12s; }
+  input[type="checkbox"]:checked { background: var(--accent-dim); border-color: var(--accent); }
+  input[type="checkbox"]:checked::after { content: ''; position: absolute; left: 3px; top: 0px; width: 5px; height: 9px; border: 1.5px solid var(--accent); border-top: none; border-left: none; transform: rotate(45deg); }
+
+  /* NOTIFICATION */
+  .notification { position: fixed; bottom: 24px; right: 24px; padding: 10px 16px; border-radius: var(--radius); font-size: 13px; z-index: 999; animation: slideUp 0.2s ease; display: none; }
+  .notification.success { background: var(--green-dim); border: 1px solid var(--green); color: var(--green); }
+  .notification.info { background: var(--blue-dim); border: 1px solid var(--blue); color: var(--blue); }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+
+  .form-divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* INTENSITY ROW */
+  .intensity-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .intensity-val { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); min-width: 28px; text-align: right; }
+</style>
+</head>
+<body>
+
+<div id="cors-warning" style="display:none; background:rgba(232,213,163,0.1); border-bottom:1px solid rgba(232,213,163,0.3); padding:10px 24px; font-size:12px; color:#e8d5a3; font-family:'DM Mono',monospace; line-height:1.6;">
+  ⚠ Running from file:// — Live place name lookup is blocked by browser security. Interpret still works via keyword matching. To enable full lookup: serve via localhost (see setup notes).
+  <button onclick="document.getElementById('cors-warning').style.display='none'" style="margin-left:16px;background:transparent;border:1px solid rgba(232,213,163,0.3);color:#e8d5a3;padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Dismiss</button>
+</div>
+
+<div class="app-shell">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">Backplate<span> / Environment</span></div>
+    <div class="hd"></div>
+    <div class="badge">Flux Reference</div>
+
+    <div class="target-bar">
+      <label>Output for</label>
+      <div class="target-pills">
+        <button class="target-pill active" data-target="flux" onclick="setTarget('flux')">Flux</button>
+        <button class="target-pill" data-target="mj" onclick="setTarget('mj')">Midjourney</button>
+        <button class="target-pill" data-target="imagen" onclick="setTarget('imagen')">Imagen</button>
+        <button class="target-pill" data-target="chatgpt" onclick="setTarget('chatgpt')">ChatGPT</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-section">
+      <div class="nav-label">Build</div>
+      <div class="nav-item active" onclick="goTo('location')" id="nav-location"><span class="nd"></span> Location</div>
+      <div class="nav-item" onclick="goTo('environment')" id="nav-environment"><span class="nd"></span> Environment</div>
+      <div class="nav-item" onclick="goTo('lighting')" id="nav-lighting"><span class="nd"></span> Lighting</div>
+      <div class="nav-item" onclick="goTo('landmark')" id="nav-landmark"><span class="nd"></span> Landmark</div>
+      <div class="nav-item" onclick="goTo('style')" id="nav-style"><span class="nd"></span> Style &amp; Quality</div>
+      <div class="nav-item" onclick="goTo('output')" id="nav-output"><span class="nd"></span> Format &amp; Batch</div>
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">
+      <div class="nav-label">Library</div>
+      <div class="nav-item" onclick="goTo('presets')" id="nav-presets"><span class="nd"></span> Saved Presets</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- 1. LOCATION -->
+    <div class="section active" id="section-location">
+      <div class="section-header">
+        <div class="section-number">01 / 06</div>
+        <div class="section-title">Location</div>
+        <div class="section-desc">Define where this backplate exists. Enter a place name, address, zip code, or city — or pick from the top US markets.</div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-danger" onclick="clearAll()" style="font-size:12px;">↺ Clear all fields</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Quick select — top 10 US markets</div>
+        <select onchange="quickSelectCity(this.value)">
+          <option value="">— select a market —</option>
+          <option value="New York, NY">New York, NY</option>
+          <option value="Los Angeles, CA">Los Angeles, CA</option>
+          <option value="Chicago, IL">Chicago, IL</option>
+          <option value="Houston, TX">Houston, TX</option>
+          <option value="Phoenix, AZ">Phoenix, AZ</option>
+          <option value="Philadelphia, PA">Philadelphia, PA</option>
+          <option value="San Antonio, TX">San Antonio, TX</option>
+          <option value="San Diego, CA">San Diego, CA</option>
+          <option value="Dallas, TX">Dallas, TX</option>
+          <option value="San Jose, CA">San Jose, CA</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Location input <span class="opt">— zip / address / place name / city, state</span></div>
+        <div class="input-row">
+          <input type="text" id="location-input" placeholder="e.g. Pacific Coast Highway, Malibu   or   90210   or   Phoenix, AZ" oninput="updatePrompt()">
+          <button class="btn" onclick="interpretLocation()">Interpret ↗</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Environment archetype</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-coastal" value="coastal" onchange="checkLandmarkConflict(); updatePrompt()"><label for="arch-coastal">🌊 Coastal</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-mountain" value="mountain" onchange="updatePrompt()"><label for="arch-mountain">🏔 Mountain</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-desert" value="desert" onchange="updatePrompt()"><label for="arch-desert">🌵 Desert SW</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-pnw" value="pnw" onchange="updatePrompt()"><label for="arch-pnw">🌿 PNW</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-suburban" value="suburban" onchange="updatePrompt()"><label for="arch-suburban">🏘 Suburban</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-heartland" value="heartland" onchange="updatePrompt()"><label for="arch-heartland">🌾 Heartland</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-urban" value="urban" onchange="updatePrompt()"><label for="arch-urban">🏙 Urban</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-alpine" value="alpine" onchange="updatePrompt()"><label for="arch-alpine">❄️ Alpine</label></div>
+          <div class="pill-option"><input type="radio" name="archetype" id="arch-tropical" value="tropical" onchange="updatePrompt()"><label for="arch-tropical">🌴 Tropical</label></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Additional location context <span class="opt">— optional</span></div>
+        <textarea id="location-notes" placeholder="e.g. near the harbor, downtown high-rise district, residential hillside, winding canyon road…" oninput="updatePrompt()"></textarea>
+      </div>
+
+      <div class="card" style="border-color:rgba(168,196,162,0.2);">
+        <div class="card-title">📍 Camera vantage point <span style="font-weight:400;color:var(--text3);font-size:11px;text-transform:none;letter-spacing:0;">— where the camera stands, not what it's looking at</span></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:12px;line-height:1.6;padding:8px 10px;background:var(--surface2);border-radius:6px;border-left:2px solid var(--accent2);">Use a neighborhood, street, or general area — not a landmark. Landmarks belong in the Landmark section or the Looking Toward field. Example: <em>Echo Park neighborhood, Los Angeles</em> not <em>Lady of the Lake statue</em>.</div>
+        <div class="field-group" style="margin-bottom:10px;">
+          <div class="field-label">Vantage location <span class="opt">— place name / address / zip / description</span></div>
+          <div class="input-row">
+            <input type="text" id="vantage-input" placeholder="e.g. Griffith Observatory, Los Angeles  or  hilltop overlooking valley  or  Pacific Palisades, CA" oninput="updatePrompt()">
+            <button class="btn" onclick="interpretVantage()">Interpret ↗</button>
+          </div>
+        </div>
+        <div class="field-label" style="margin-bottom:8px;">Vantage type <span class="opt">— or describe above</span></div>
+        <div class="pill-grid col-3" style="margin-bottom:0;">
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-hilltop" value="hilltop vantage point, elevated terrain" onchange="updatePrompt()"><label for="vt-hilltop">Hilltop</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-ridge" value="ridgeline vantage, mountain ridge" onchange="updatePrompt()"><label for="vt-ridge">Ridgeline</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-cliff" value="cliff edge vantage, dramatic drop" onchange="updatePrompt()"><label for="vt-cliff">Cliff edge</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-valley" value="valley floor vantage, looking up at terrain" onchange="updatePrompt()"><label for="vt-valley">Valley floor</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-rooftop" value="rooftop vantage, urban elevated" onchange="updatePrompt()"><label for="vt-rooftop">Rooftop</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-beach" value="beachfront vantage, water's edge" onchange="updatePrompt()"><label for="vt-beach">Beachfront</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-canyon-rim" value="canyon rim vantage, looking into canyon" onchange="updatePrompt()"><label for="vt-canyon-rim">Canyon rim</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-roadside" value="roadside vantage, ground level" onchange="updatePrompt()"><label for="vt-roadside">Roadside</label></div>
+          <div class="pill-option"><input type="radio" name="vantage-type" id="vt-overlook" value="scenic overlook, pullout vantage" onchange="updatePrompt()"><label for="vt-overlook">Scenic overlook</label></div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:rgba(122,175,212,0.2);">
+        <div class="card-title">🎯 Looking toward <span style="font-weight:400;color:var(--text3);font-size:11px;text-transform:none;letter-spacing:0;">— what the camera faces</span></div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:12px;line-height:1.6;padding:8px 10px;background:var(--surface2);border-radius:6px;border-left:2px solid var(--blue);">This is the direction and subject the camera points toward. Example: <em>Downtown Los Angeles skyline to the south</em> or <em>open desert highway stretching to the horizon</em>.</div>
+        <div class="field-group" style="margin-bottom:10px;">
+          <div class="field-label">View target <span class="opt">— place name / city / description</span></div>
+          <div class="input-row">
+            <input type="text" id="viewtarget-input" placeholder="e.g. Downtown Los Angeles, CA  or  Pacific Ocean horizon  or  Rocky Mountains to the north" oninput="updatePrompt()">
+            <button class="btn" onclick="interpretViewTarget()">Interpret ↗</button>
+          </div>
+        </div>
+        <div class="field-label" style="margin-bottom:8px;">View target type <span class="opt">— or describe above</span></div>
+        <div class="pill-grid col-3" style="margin-bottom:0;">
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-city" value="looking toward city skyline below" onchange="updatePrompt()"><label for="vvt-city">City skyline</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-mountains" value="looking toward mountain range ahead" onchange="updatePrompt()"><label for="vvt-mountains">Mountain range</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-ocean" value="looking toward open ocean horizon" onchange="updatePrompt()"><label for="vvt-ocean">Ocean horizon</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-valley" value="looking down into open valley below" onchange="updatePrompt()"><label for="vvt-valley">Valley below</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-desert" value="looking across open desert flats to horizon" onchange="updatePrompt()"><label for="vvt-desert">Desert flats</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-forest" value="looking into deep forest ahead" onchange="updatePrompt()"><label for="vvt-forest">Forest ahead</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-plains" value="looking across open plains to wide horizon" onchange="updatePrompt()"><label for="vvt-plains">Open plains</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-canyon" value="looking into canyon depth below" onchange="updatePrompt()"><label for="vvt-canyon">Into canyon</label></div>
+          <div class="pill-option"><input type="radio" name="view-target" id="vvt-road" value="looking down open road stretching to horizon" onchange="updatePrompt()"><label for="vvt-road">Down the road</label></div>
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <div></div>
+        <button class="btn btn-accent" onclick="goTo('environment')">Next: Environment →</button>
+      </div>
+    </div>
+
+        <!-- 2. ENVIRONMENT -->
+    <div class="section" id="section-environment">
+      <div class="section-header">
+        <div class="section-number">02 / 06</div>
+        <div class="section-title">Environment</div>
+        <div class="section-desc">Season, ground conditions, and road type. Everything in the air and sky lives in Lighting.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Season</div>
+        <div class="pill-grid col-4">
+          <div class="pill-option"><input type="radio" name="season" id="s-spring" value="spring" onchange="updatePrompt()"><label for="s-spring">Spring</label></div>
+          <div class="pill-option"><input type="radio" name="season" id="s-summer" value="summer" onchange="checkWeatherConflicts(); updatePrompt()"><label for="s-summer">Summer</label></div>
+          <div class="pill-option"><input type="radio" name="season" id="s-fall" value="fall" onchange="updatePrompt()"><label for="s-fall">Autumn</label></div>
+          <div class="pill-option"><input type="radio" name="season" id="s-winter" value="winter" onchange="checkWeatherConflicts(); updatePrompt()"><label for="s-winter">Winter</label></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Ground &amp; surface conditions</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="checkbox" id="env-foliage" value="fall foliage, peak color" onchange="updatePrompt()"><label for="env-foliage">Fall foliage</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-mud" value="muddy ground, tire tracks" onchange="updatePrompt()"><label for="env-mud">Mud / Wet earth</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-snowground" value="snow on ground" onchange="updatePrompt()"><label for="env-snowground">Snow on ground</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-wetroad" value="wet road, reflective puddles" onchange="updatePrompt()"><label for="env-wetroad">Wet road</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-dust" value="dust in air" onchange="updatePrompt()"><label for="env-dust">Dust in air</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-bloom" value="spring wildflowers in bloom" onchange="updatePrompt()"><label for="env-bloom">Wildflowers</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-frost" value="frost on surfaces" onchange="updatePrompt()"><label for="env-frost">Frost</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-leaves" value="fallen leaves on ground" onchange="updatePrompt()"><label for="env-leaves">Fallen leaves</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-puddles" value="puddles reflecting sky" onchange="updatePrompt()"><label for="env-puddles">Puddles</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-iceroad" value="icy road surface, black ice" onchange="updatePrompt()"><label for="env-iceroad">Icy road</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-sandblown" value="wind-blown sand across road" onchange="updatePrompt()"><label for="env-sandblown">Blown sand</label></div>
+          <div class="pill-option"><input type="checkbox" id="env-aftermath" value="post-rain clearing, fresh wet surfaces" onchange="updatePrompt()"><label for="env-aftermath">After rain</label></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Road / surface type</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-highway" value="wide open highway, empty road" onchange="checkLandmarkConflict(); updatePrompt()"><label for="rt-highway">Open highway</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-twolane" value="two-lane country road" onchange="updatePrompt()"><label for="rt-twolane">Two-lane country</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-mountain" value="winding mountain road" onchange="updatePrompt()"><label for="rt-mountain">Mountain switchback</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-gravel" value="gravel forest road" onchange="updatePrompt()"><label for="rt-gravel">Gravel / Forest</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-twotrack" value="dirt two-track trail" onchange="updatePrompt()"><label for="rt-twotrack">Dirt two-track</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-urban" value="city street" onchange="updatePrompt()"><label for="rt-urban">City street</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-suburban" value="clean residential street" onchange="updatePrompt()"><label for="rt-suburban">Residential</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-coastal" value="coastal cliff road, ocean view" onchange="updatePrompt()"><label for="rt-coastal">Coastal cliff</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-desert" value="desert wash, sandy terrain" onchange="updatePrompt()"><label for="rt-desert">Desert wash</label></div>
+          <div class="pill-option"><input type="radio" name="road-type" id="rt-none" value="" onchange="updatePrompt()"><label for="rt-none">No road</label></div>
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <button class="btn" onclick="goTo('location')">← Location</button>
+        <button class="btn btn-accent" onclick="goTo('lighting')">Next: Lighting →</button>
+      </div>
+    </div>
+
+    <!-- 3. LIGHTING -->
+    <div class="section" id="section-lighting">
+      <div class="section-header">
+        <div class="section-number">03 / 06</div>
+        <div class="section-title">Lighting &amp; Weather</div>
+        <div class="section-desc">Everything in the air. Time of day, weather severity, sky conditions, and color grade. These controls are designed to work together — the TOD slider and weather slider are your two primary dials.</div>
+      </div>
+
+      <!-- TOD SLIDER -->
+      <div class="field-group">
+        <div class="field-label">Time of day</div>
+        <div class="tod-track" id="tod-track">
+          <div class="tod-handle" id="tod-handle" style="left:35%"></div>
+        </div>
+        <div class="tod-sublabels">
+          <span>12am</span><span>4am</span><span>Dawn</span><span>8am</span><span>Noon</span><span>4pm</span><span>Golden</span><span>Dusk</span><span>10pm</span><span>Midnight</span>
+        </div>
+        <div class="tod-current" id="tod-label">Golden hour</div>
+      </div>
+
+      <!-- WEATHER SLIDER -->
+      <div class="field-group">
+        <div class="field-label">Weather severity</div>
+        <div class="weather-track" id="weather-track">
+          <div class="weather-handle" id="weather-handle" style="left:0%"></div>
+        </div>
+        <div class="tod-sublabels">
+          <span>Clear</span>
+          <span>Pt. Cloudy</span>
+          <span>Overcast</span>
+          <span>Hazy</span>
+          <span>Rain</span>
+          <span>Storm</span>
+          <span>Snow</span>
+          <span>Heavy Snow</span>
+          <span>Blizzard</span>
+        </div>
+        <div class="tod-current" id="weather-label">Clear sky</div>
+      </div>
+
+      <!-- WEATHER SUB-SELECTOR -->
+      <div id="weather-sub-panel" style="display:none; margin-top:-8px; margin-bottom:20px;">
+        <div class="field-label" style="margin-bottom:6px;">Intensity</div>
+        <div class="pill-grid" id="weather-sub-pills"></div>
+      </div>
+
+      <!-- WEATHER CONFLICT WARNING -->
+      <div id="weather-conflict" style="display:none; background:rgba(224,112,112,0.08); border:1px solid rgba(224,112,112,0.3); border-radius:8px; padding:10px 14px; font-size:12px; color:#e07070; line-height:1.6; margin-bottom:16px;"></div>
+
+      <!-- SKY CHARACTER -->
+      <div class="card">
+        <div class="card-title">Sky character <span style="font-weight:400;color:var(--text3);font-size:11px;text-transform:none;letter-spacing:0;">— works with weather slider, not against it</span></div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="sky" id="sky-clear" value="clear deep blue sky" onchange="updatePrompt()"><label for="sky-clear">Clear blue</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-hazy" value="hazy horizon, atmospheric perspective" onchange="updatePrompt()"><label for="sky-hazy">Hazy horizon</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-ptcloud" value="partly cloudy, scattered clouds" onchange="updatePrompt()"><label for="sky-ptcloud">Partly cloudy</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-cumulus" value="large cumulus clouds, dramatic sky" onchange="updatePrompt()"><label for="sky-cumulus">Cumulus dramatic</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-overcast" value="flat overcast grey sky" onchange="updatePrompt()"><label for="sky-overcast">Flat overcast</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-storm" value="dark storm shelf, threatening clouds" onchange="updatePrompt()"><label for="sky-storm">Storm shelf</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-marine" value="marine layer, coastal morning fog" onchange="updatePrompt()"><label for="sky-marine">Marine layer</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-twilight" value="twilight gradient sky, pink and purple tones" onchange="updatePrompt()"><label for="sky-twilight">Twilight gradient</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-godrays" value="crepuscular rays, god rays through clouds" onchange="updatePrompt()"><label for="sky-godrays">God rays</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-smoke" value="wildfire smoke haze, orange tinted sky" onchange="updatePrompt()"><label for="sky-smoke">Wildfire smoke</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-stars" value="clear night sky, stars visible" onchange="updatePrompt()"><label for="sky-stars">Night stars</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-milky" value="milky way visible, dark sky photography" onchange="updatePrompt()"><label for="sky-milky">Milky Way</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-nightcloud" value="night sky, partly cloudy, moonlight" onchange="updatePrompt()"><label for="sky-nightcloud">Night pt. cloudy</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-nightovercast" value="night sky, heavy overcast, no stars" onchange="updatePrompt()"><label for="sky-nightovercast">Night overcast</label></div>
+          <div class="pill-option"><input type="radio" name="sky" id="sky-moon" value="night sky, full moon, moonlight" onchange="updatePrompt()"><label for="sky-moon">Moonlit night</label></div>
+        </div>
+      </div>
+
+      <!-- COLOR GRADE -->
+      <div class="field-group">
+        <div class="field-label">Color grading / mood</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="colorgrade" id="cg-natural" value="natural color, true-to-life" onchange="updatePrompt()"><label for="cg-natural">Natural</label></div>
+          <div class="pill-option"><input type="radio" name="colorgrade" id="cg-cinematic" value="cinematic teal-orange grade" onchange="updatePrompt()"><label for="cg-cinematic">Cinematic teal-orange</label></div>
+          <div class="pill-option"><input type="radio" name="colorgrade" id="cg-warm" value="warm lifestyle tone, creamy highlights" onchange="updatePrompt()"><label for="cg-warm">Warm lifestyle</label></div>
+          <div class="pill-option"><input type="radio" name="colorgrade" id="cg-desat" value="desaturated editorial, muted palette" onchange="updatePrompt()"><label for="cg-desat">Desaturated</label></div>
+          <div class="pill-option"><input type="radio" name="colorgrade" id="cg-vivid" value="vivid saturated colors, punchy contrast" onchange="updatePrompt()"><label for="cg-vivid">Vivid &amp; punchy</label></div>
+          <div class="pill-option"><input type="radio" name="colorgrade" id="cg-moody" value="moody dark tones, low key" onchange="updatePrompt()"><label for="cg-moody">Moody dark</label></div>
+        </div>
+      </div>
+
+      <!-- CAMERA EYE HEIGHT -->
+      <div class="card">
+        <div class="card-title">Camera eye height</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-worm" value="worm's eye view, camera at ground level, extreme low angle" onchange="updatePrompt()"><label for="eh-worm">Worm's eye<br><span style="font-size:10px;color:var(--text3)">camera at ground</span></label></div>
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-low" value="low angle, camera height 12 inches, low hero perspective" onchange="updatePrompt()"><label for="eh-low">Low angle<br><span style="font-size:10px;color:var(--text3)">~12 inches</span></label></div>
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-hip" value="hip level, camera height 36 inches" onchange="updatePrompt()"><label for="eh-hip">Hip level<br><span style="font-size:10px;color:var(--text3)">~36 inches</span></label></div>
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-eye" value="eye level, camera height 5 feet, natural human perspective" onchange="updatePrompt()"><label for="eh-eye">Eye level<br><span style="font-size:10px;color:var(--text3)">~5 feet</span></label></div>
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-high" value="high angle, camera elevated above subject, slight downward tilt" onchange="updatePrompt()"><label for="eh-high">High angle<br><span style="font-size:10px;color:var(--text3)">slightly elevated</span></label></div>
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-crane" value="crane shot, camera 20 feet elevated, dramatic high angle" onchange="updatePrompt()"><label for="eh-crane">Crane shot<br><span style="font-size:10px;color:var(--text3)">~20 feet up</span></label></div>
+          <div class="pill-option"><input type="radio" name="eye-height" id="eh-birds" value="bird's eye view, directly overhead, top-down perspective" onchange="updatePrompt()"><label for="eh-birds">Bird's eye<br><span style="font-size:10px;color:var(--text3)">directly overhead</span></label></div>
+        </div>
+      </div>
+
+      <!-- LENS -->
+      <div class="card">
+        <div class="card-title">Lens / perspective</div>
+        <div class="info-box" style="margin-bottom:12px;">85mm is recommended as default — flattest result, easiest to composite against.</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="lens" id="lens-85" value="85mm lens, natural compression, no distortion" onchange="updatePrompt()" checked><label for="lens-85">85mm<br><span style="font-size:10px;color:var(--text3)">recommended default</span></label></div>
+          <div class="pill-option"><input type="radio" name="lens" id="lens-50" value="50mm lens, standard perspective" onchange="updatePrompt()"><label for="lens-50">50mm<br><span style="font-size:10px;color:var(--text3)">natural, neutral</span></label></div>
+          <div class="pill-option"><input type="radio" name="lens" id="lens-35" value="35mm lens, slight environmental width, minimal distortion" onchange="updatePrompt()"><label for="lens-35">35mm<br><span style="font-size:10px;color:var(--text3)">slight width</span></label></div>
+          <div class="pill-option"><input type="radio" name="lens" id="lens-100" value="100mm lens, compressed telephoto perspective" onchange="updatePrompt()"><label for="lens-100">100mm<br><span style="font-size:10px;color:var(--text3)">compressed bg</span></label></div>
+          <div class="pill-option"><input type="radio" name="lens" id="lens-135" value="135mm lens, strong background compression, flat perspective" onchange="updatePrompt()"><label for="lens-135">135mm<br><span style="font-size:10px;color:var(--text3)">strong compression</span></label></div>
+          <div class="pill-option"><input type="radio" name="lens" id="lens-nodist" value="rectilinear lens, no barrel distortion, straight horizon lines" onchange="updatePrompt()"><label for="lens-nodist">No distortion<br><span style="font-size:10px;color:var(--text3)">explicit override</span></label></div>
+        </div>
+      </div>
+
+      <!-- CAMERA DIRECTION -->
+      <div class="card">
+        <div class="card-title">Camera direction</div>
+        <div class="field-label" style="margin-bottom:8px;">Cardinal direction — camera facing</div>
+        <div class="pill-grid col-4" style="margin-bottom:14px;">
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-n" value="camera facing north" onchange="updatePrompt()"><label for="cc-n">North</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-ne" value="camera facing northeast" onchange="updatePrompt()"><label for="cc-ne">NE</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-e" value="camera facing east" onchange="updatePrompt()"><label for="cc-e">East</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-se" value="camera facing southeast" onchange="updatePrompt()"><label for="cc-se">SE</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-s" value="camera facing south" onchange="updatePrompt()"><label for="cc-s">South</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-sw" value="camera facing southwest" onchange="updatePrompt()"><label for="cc-sw">SW</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-w" value="camera facing west" onchange="updatePrompt()"><label for="cc-w">West</label></div>
+          <div class="pill-option"><input type="radio" name="cam-cardinal" id="cc-nw" value="camera facing northwest" onchange="updatePrompt()"><label for="cc-nw">NW</label></div>
+        </div>
+        <div class="field-label" style="margin-bottom:8px;">Light relative to camera</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="light-rel" id="lr-front" value="front lit, light source behind camera" onchange="updatePrompt()"><label for="lr-front">Front lit<br><span style="font-size:10px;color:var(--text3)">light behind camera</span></label></div>
+          <div class="pill-option"><input type="radio" name="light-rel" id="lr-left" value="light from camera left, side lit" onchange="updatePrompt()"><label for="lr-left">Side lit left<br><span style="font-size:10px;color:var(--text3)">driver side</span></label></div>
+          <div class="pill-option"><input type="radio" name="light-rel" id="lr-right" value="light from camera right, side lit" onchange="updatePrompt()"><label for="lr-right">Side lit right<br><span style="font-size:10px;color:var(--text3)">passenger side</span></label></div>
+          <div class="pill-option"><input type="radio" name="light-rel" id="lr-back" value="backlit, light source ahead of camera, rim light" onchange="updatePrompt()"><label for="lr-back">Backlit<br><span style="font-size:10px;color:var(--text3)">light faces camera</span></label></div>
+          <div class="pill-option"><input type="radio" name="light-rel" id="lr-45l" value="light 45 degrees from camera left, three-quarter lit" onchange="updatePrompt()"><label for="lr-45l">45° left<br><span style="font-size:10px;color:var(--text3)">three-quarter</span></label></div>
+          <div class="pill-option"><input type="radio" name="light-rel" id="lr-45r" value="light 45 degrees from camera right, three-quarter lit" onchange="updatePrompt()"><label for="lr-45r">45° right<br><span style="font-size:10px;color:var(--text3)">three-quarter</span></label></div>
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <button class="btn" onclick="goTo('environment')">← Environment</button>
+        <button class="btn btn-accent" onclick="goTo('landmark')">Next: Landmark →</button>
+      </div>
+    </div>
+
+<!-- 4. LANDMARK -->
+    <div class="section" id="section-landmark">
+      <div class="section-header">
+        <div class="section-number">04 / 06</div>
+        <div class="section-title">Landmark</div>
+        <div class="section-desc">Optionally anchor the scene to a recognizable place. A reference photo fed as IP-Adapter will dramatically improve accuracy.</div>
+      </div>
+
+      <div class="toggle-row" onclick="toggleLandmark()">
+        <div>
+          <div class="toggle-label">Include landmark</div>
+          <div class="toggle-sub">Add a recognizable architectural or geographic element</div>
+        </div>
+        <div class="toggle-switch" id="landmark-toggle"></div>
+      </div>
+
+      <div class="landmark-panel" id="landmark-panel">
+        <div class="info-box">For accuracy, feed a reference photo of the landmark as IP-Adapter input (weight 0.3–0.45) in ComfyUI. AI-generated landmarks may have proportion drift.</div>
+
+        <div class="field-group">
+          <div class="field-label">Landmark name</div>
+          <input type="text" id="landmark-name" placeholder="e.g. Golden Gate Bridge, Space Needle, Gateway Arch, Griffith Observatory…" oninput="checkLandmarkConflict(); updatePrompt()">
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">Accuracy level</div>
+          <div class="pill-grid col-3">
+            <div class="pill-option"><input type="radio" name="landmark-accuracy" id="la-suggested" value="suggested in background, loose reference" onchange="updatePrompt()"><label for="la-suggested">Suggested<br><span style="font-size:10px;color:var(--text3)">impressionistic</span></label></div>
+            <div class="pill-option"><input type="radio" name="landmark-accuracy" id="la-accurate" value="architecturally accurate, clearly identifiable" onchange="updatePrompt()"><label for="la-accurate">Accurate<br><span style="font-size:10px;color:var(--text3)">correct proportions</span></label></div>
+            <div class="pill-option"><input type="radio" name="landmark-accuracy" id="la-hero" value="prominent hero landmark, dominant in frame" onchange="updatePrompt()"><label for="la-hero">Hero<br><span style="font-size:10px;color:var(--text3)">dominant in frame</span></label></div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">Placement in frame</div>
+          <div class="pill-grid">
+            <div class="pill-option"><input type="radio" name="landmark-placement" id="lp-bg" value="in the far background" onchange="updatePrompt()"><label for="lp-bg">Far background</label></div>
+            <div class="pill-option"><input type="radio" name="landmark-placement" id="lp-mid" value="visible in midground" onchange="updatePrompt()"><label for="lp-mid">Midground</label></div>
+            <div class="pill-option"><input type="radio" name="landmark-placement" id="lp-sky" value="rising above the skyline" onchange="updatePrompt()"><label for="lp-sky">Above skyline</label></div>
+            <div class="pill-option"><input type="radio" name="landmark-placement" id="lp-frame" value="framing the shot on one side" onchange="updatePrompt()"><label for="lp-frame">Framing side</label></div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">Reference photo workflow note <span class="opt">— for your records</span></div>
+          <input type="text" id="landmark-refnote" placeholder="e.g. landmark_goldengate_ref.jpg → IP-Adapter at 0.4 weight" oninput="updatePrompt()">
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <button class="btn" onclick="goTo('lighting')">← Lighting</button>
+        <button class="btn btn-accent" onclick="goTo('style')">Next: Style →</button>
+      </div>
+    </div>
+
+    <!-- 5. STYLE -->
+    <div class="section" id="section-style">
+      <div class="section-header">
+        <div class="section-number">05 / 06</div>
+        <div class="section-title">Style &amp; Quality</div>
+        <div class="section-desc">Photographic style descriptors, quality boosters, and what to exclude. Keep the vehicle out of the negative prompt — it belongs in the composite prompt.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Image style</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="radio" name="img-style" id="is-photo" value="photorealistic landscape photography" onchange="updatePrompt()"><label for="is-photo">Photorealistic</label></div>
+          <div class="pill-option"><input type="radio" name="img-style" id="is-editorial" value="editorial landscape photography" onchange="updatePrompt()"><label for="is-editorial">Editorial</label></div>
+          <div class="pill-option"><input type="radio" name="img-style" id="is-cinematic" value="cinematic wide angle scene" onchange="updatePrompt()"><label for="is-cinematic">Cinematic</label></div>
+          <div class="pill-option"><input type="radio" name="img-style" id="is-commercial" value="commercial photography backdrop" onchange="updatePrompt()"><label for="is-commercial">Commercial backdrop</label></div>
+          <div class="pill-option"><input type="radio" name="img-style" id="is-fineart" value="fine art landscape photography" onchange="updatePrompt()"><label for="is-fineart">Fine art</label></div>
+          <div class="pill-option"><input type="radio" name="img-style" id="is-automotive" value="automotive photography background plate" onchange="updatePrompt()"><label for="is-automotive">Auto background plate</label></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" id="empty-scene-row" onclick="toggleEmptyScene()" style="border-color:rgba(126,200,164,0.3);margin-bottom:16px;">
+        <div>
+          <div class="toggle-label">Empty scene — no vehicles, no people</div>
+          <div class="toggle-sub">Recommended for all backplates. Forces clear language in both positive and negative prompts.</div>
+        </div>
+        <div class="toggle-switch on" id="empty-scene-toggle"></div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Quality descriptors</div>
+        <div class="pill-grid col-3">
+          <div class="pill-option"><input type="checkbox" id="q-8k" value="8K resolution, ultra-detailed" onchange="updatePrompt()"><label for="q-8k">8K resolution</label></div>
+          <div class="pill-option"><input type="checkbox" id="q-sharp" value="tack sharp, perfect focus throughout" onchange="updatePrompt()"><label for="q-sharp">Tack sharp</label></div>
+          <div class="pill-option"><input type="checkbox" id="q-photo" value="hyper-realistic, photorealistic" onchange="updatePrompt()"><label for="q-photo">Photorealistic</label></div>
+          <div class="pill-option"><input type="checkbox" id="q-award" value="award-winning photography" onchange="updatePrompt()"><label for="q-award">Award-winning</label></div>
+          <div class="pill-option"><input type="checkbox" id="q-wide" value="wide angle, expansive depth" onchange="updatePrompt()"><label for="q-wide">Wide &amp; expansive</label></div>
+          
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Negative prompt additions <span class="opt">— optional extras</span></div>
+        <textarea id="negative-prompt" placeholder="e.g. watermark, text, overexposed, blown highlights, people, vehicles, artificial lighting…" oninput="updatePrompt()"></textarea>
+      </div>
+
+      <div class="section-footer">
+        <button class="btn" onclick="goTo('landmark')">← Landmark</button>
+        <button class="btn btn-accent" onclick="goTo('output')">Next: Format →</button>
+      </div>
+    </div>
+
+    <!-- 6. FORMAT & BATCH -->
+    <div class="section" id="section-output">
+      <div class="section-header">
+        <div class="section-number">06 / 06</div>
+        <div class="section-title">Format &amp; Batch</div>
+        <div class="section-desc">Set output folder, aspect ratio, and generate batch variants — same location and environment, different lighting conditions for a full scene library.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Output folder — ComfyUI Save Image prefix</div>
+        <div class="info-box" style="margin-bottom:12px;">Copy the generated path below and paste it into the <strong>filename_prefix</strong> field of your Save Image node in ComfyUI. Images will save directly to your backplate library.</div>
+        <div class="field-group" style="margin-bottom:12px;">
+          <div class="field-label">Base output folder</div>
+          <input type="text" id="output-folder" value="E:/AI/projects/0007_COMFY_BACKPLATER/OUTPUT IMAGES" oninput="updatePrompt()">
+        </div>
+        <div class="field-label" style="margin-bottom:6px;">Save Image prefix — click to copy</div>
+        <div class="prompt-text" id="output-path-preview" style="font-size:12px;cursor:pointer;border-color:rgba(168,196,162,0.2);" onclick="copyOutputPath()">—</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:5px;font-family:'DM Mono',monospace;">Click path above → paste into ComfyUI filename_prefix field</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Aspect ratio</div>
+        <div class="ratio-preview">
+          <div class="ratio-box selected" id="ratio-169" style="width:80px;height:45px;" onclick="setRatio('16:9','--ar 16:9','1216x684')">16:9</div>
+          <div class="ratio-box" id="ratio-219" style="width:90px;height:38px;" onclick="setRatio('21:9','--ar 21:9','1344x576')">21:9</div>
+          <div class="ratio-box" id="ratio-43" style="width:52px;height:39px;" onclick="setRatio('4:3','--ar 4:3','1024x768')">4:3</div>
+          <div class="ratio-box" id="ratio-11" style="width:42px;height:42px;" onclick="setRatio('1:1','--ar 1:1','1024x1024')">1:1</div>
+          <div class="ratio-box" id="ratio-916" style="width:35px;height:62px;" onclick="setRatio('9:16','--ar 9:16','768x1360')">9:16</div>
+          <div class="ratio-box" id="ratio-45" style="width:38px;height:47px;" onclick="setRatio('4:5','--ar 4:5','832x1040')">4:5</div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--text3); font-family:'DM Mono',monospace;" id="ratio-info">16:9 — 1216×684 base → upscale target: 4096×2304</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Batch — lighting variants, same scene</div>
+        <div class="info-box" style="margin-bottom:12px;">Generate the same location under multiple lighting conditions. Each outputs a separately labeled prompt — useful for giving the composite stage multiple reference options.</div>
+        <div class="field-label" style="margin-bottom:8px;">Select lighting variants to batch</div>
+        <div id="batch-variants">
+          <div class="batch-item"><input type="checkbox" id="bv-golden" value="warm golden hour light, long shadows, sun low on horizon"><label for="bv-golden" class="bi-name">Golden hour</label><span class="bi-desc">#01</span></div>
+          <div class="batch-item"><input type="checkbox" id="bv-blue" value="cool blue hour, dusk, twilight ambiance"><label for="bv-blue" class="bi-name">Blue hour / Dusk</label><span class="bi-desc">#02</span></div>
+          <div class="batch-item"><input type="checkbox" id="bv-overcast" value="soft overcast diffused light, flat even exposure"><label for="bv-overcast" class="bi-name">Overcast / Diffused</label><span class="bi-desc">#03</span></div>
+          <div class="batch-item"><input type="checkbox" id="bv-harsh" value="harsh midday sun, sharp shadows, high contrast"><label for="bv-harsh" class="bi-name">Harsh midday</label><span class="bi-desc">#04</span></div>
+          <div class="batch-item"><input type="checkbox" id="bv-storm" value="dramatic storm light, dark sky, god rays"><label for="bv-storm" class="bi-name">Storm light</label><span class="bi-desc">#05</span></div>
+          <div class="batch-item"><input type="checkbox" id="bv-night" value="night, ambient light, dark sky"><label for="bv-night" class="bi-name">Night</label><span class="bi-desc">#06</span></div>
+        </div>
+      </div>
+
+      <div class="section-footer">
+        <button class="btn" onclick="goTo('style')">← Style</button>
+        <button class="btn btn-success btn-lg" onclick="generateAll()">Generate All Prompts ↗</button>
+      </div>
+    </div>
+
+    <!-- PRESETS -->
+    <div class="section" id="section-presets">
+      <div class="section-header">
+        <div class="section-number">Library</div>
+        <div class="section-title">Saved Presets</div>
+        <div class="section-desc">Save named environment configurations. Export as JSON to share with your team, import to load an existing library.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Save current</div>
+        <div class="input-row">
+          <input type="text" id="preset-name-input" placeholder="e.g. LA Coastal — Golden Hour — Clear">
+          <button class="btn btn-accent" onclick="savePreset()">Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Saved presets</div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn" onclick="exportPresets()">Export all → JSON</button>
+          <label class="btn" style="cursor:pointer;">Import JSON <input type="file" accept=".json" onchange="importPresets(event)" style="display:none;"></label>
+        </div>
+        <div id="preset-list">
+          <div style="font-size:12px;color:var(--text3);font-style:italic;padding:16px 0;text-align:center;">No presets saved yet</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- OUTPUT PANEL -->
+  <aside class="output-panel">
+    <div class="output-header">
+      <div class="output-title">Live Prompt Output</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--text3);" id="status-dot"></span>
+        <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;" id="status-label">empty</span>
+      </div>
+    </div>
+    <div class="output-tabs">
+      <div class="output-tab active" onclick="switchTab('single')" id="tab-single">Single</div>
+      <div class="output-tab" onclick="switchTab('batch')" id="tab-batch">Batch</div>
+      <div class="output-tab" onclick="switchTab('negative')" id="tab-negative">Negative</div>
+      <div class="output-tab" onclick="switchTab('notes')" id="tab-notes">Notes</div>
+    </div>
+    <div class="output-body">
+      <div class="prompt-block active" id="pb-single">
+        <div class="prompt-label">Environment backplate prompt</div>
+        <div class="prompt-text" id="prompt-output">Configure settings to generate your backplate prompt…</div>
+      </div>
+      <div class="prompt-block" id="pb-batch">
+        <div id="batch-output"><div class="prompt-empty">Select lighting variants in Format & Batch to generate multiple prompts for the same scene.</div></div>
+      </div>
+      <div class="prompt-block" id="pb-negative">
+        <div class="prompt-label">Negative prompt</div>
+        <div class="prompt-text" id="negative-output">Configure settings…</div>
+      </div>
+      <div class="prompt-block" id="pb-notes">
+        <div class="prompt-label">Flux / ComfyUI notes</div>
+        <div class="prompt-text" id="notes-output">Configure settings…</div>
+      </div>
+    </div>
+    <div class="output-actions">
+      <div class="btn-row between">
+        <button class="btn" onclick="copyPrompt()">Copy prompt</button>
+        <button class="btn btn-accent" onclick="downloadPrompts()">Download .txt</button>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<div class="notification" id="notification"></div>
+
+<script>
+let currentSection = 'location';
+let currentTarget = 'flux';
+let currentRatio = { label:'16:9', param:'--ar 16:9', size:'1216x684' };
+let landmarkEnabled = false;
+let currentTab = 'single';
+let todPct = 0.35;
+let presets = [];
+let emptySceneEnabled = true;
+
+// WEATHER SLIDER
+const weatherZones = [
+  { min: 0,    max: 0.11, label: 'Clear sky',         prompt: 'clear sky, sunny',                          sub: null },
+  { min: 0.11, max: 0.22, label: 'Partly cloudy',     prompt: 'partly cloudy, scattered clouds',           sub: null },
+  { min: 0.22, max: 0.33, label: 'Overcast',          prompt: 'overcast sky, heavy cloud cover',           sub: null },
+  { min: 0.33, max: 0.44, label: 'Hazy / Dusty',      prompt: 'hazy atmosphere, dust in air',              sub: null },
+  { min: 0.44, max: 0.55, label: 'Rain',              prompt: 'rain',                                      sub: ['drizzle, light rain', 'steady rain', 'heavy downpour', 'torrential rain'] },
+  { min: 0.55, max: 0.66, label: 'Heavy rain / Storm',prompt: 'heavy rain, storm conditions',              sub: ['building storm', 'active thunderstorm', 'severe storm, lightning', 'extreme storm'] },
+  { min: 0.66, max: 0.77, label: 'Snow',             prompt: 'snowfall',                                   sub: ['light flurries', 'steady snowfall', 'heavy snow', 'near whiteout conditions'] },
+  { min: 0.77, max: 0.88, label: 'Heavy snow',       prompt: 'heavy snowfall, deep snow',                  sub: ['heavy snowfall', 'blowing snow, drifting', 'near blizzard', 'full blizzard conditions'] },
+  { min: 0.88, max: 1.01, label: 'Blizzard',         prompt: 'blizzard, whiteout conditions, blowing snow', sub: ['severe blizzard', 'whiteout blizzard', 'extreme blizzard, zero visibility'] },
+];
+
+let weatherPct = 0;
+let weatherSubIdx = -1;
+
+function getWeatherZone() {
+  return weatherZones.find(z => weatherPct >= z.min && weatherPct < z.max) || weatherZones[0];
+}
+
+function setWeather(pct) {
+  weatherPct = Math.max(0, Math.min(0.999, pct));
+  document.getElementById('weather-handle').style.left = (weatherPct * 100) + '%';
+  const zone = getWeatherZone();
+  document.getElementById('weather-label').textContent = zone.label;
+  weatherSubIdx = -1;
+
+  // Show/hide sub selector
+  const subPanel = document.getElementById('weather-sub-panel');
+  const subPills = document.getElementById('weather-sub-pills');
+  if (zone.sub) {
+    subPanel.style.display = 'block';
+    subPills.innerHTML = zone.sub.map((s, i) => `
+      <div class="pill-option">
+        <input type="radio" name="weather-sub" id="wsub-${i}" value="${s}" onchange="weatherSubIdx=${i}; updatePrompt()">
+        <label for="wsub-${i}">${s}</label>
+      </div>`).join('');
+  } else {
+    subPanel.style.display = 'none';
+    subPills.innerHTML = '';
+  }
+
+  checkWeatherConflicts();
+  updatePrompt();
+}
+
+function checkWeatherConflicts() {
+  const zone = getWeatherZone();
+  const season = document.querySelector('input[name="season"]:checked');
+  const archetype = document.querySelector('input[name="archetype"]:checked');
+  const warn = document.getElementById('weather-conflict');
+  let msg = '';
+
+  if (zone.min >= 0.66 && season && season.value === 'summer') {
+    msg = '⚠ Snow in summer is unusual — possible but may produce unexpected results. Consider switching to Autumn or Winter.';
+  }
+  if (zone.min >= 0.44 && archetype && archetype.value === 'desert') {
+    msg = '⚠ Heavy precipitation in a desert archetype may conflict. Desert rain is possible but consider reducing severity or switching archetype to Mountain or Heartland.';
+  }
+  if (zone.min >= 0.66 && archetype && archetype.value === 'tropical') {
+    msg = '⚠ Snow in a tropical environment will conflict. Consider switching archetype or reducing weather severity.';
+  }
+  if (zone.min >= 0.66 && archetype && (archetype.value === 'coastal' || archetype.value === 'desert') && season && season.value === 'summer') {
+    msg = '⚠ Blizzard conditions in a ' + archetype.value + ' summer environment will likely produce incoherent results.';
+  }
+
+  if (msg) { warn.textContent = msg; warn.style.display = 'block'; }
+  else { warn.style.display = 'none'; }
+}
+
+// Weather track drag
+const weatherTrack = document.getElementById('weather-track');
+let weatherDragging = false;
+weatherTrack.addEventListener('mousedown', e => { weatherDragging = true; const r = weatherTrack.getBoundingClientRect(); setWeather((e.clientX - r.left) / r.width); });
+document.addEventListener('mousemove', e => { if (!weatherDragging) return; const r = weatherTrack.getBoundingClientRect(); setWeather((e.clientX - r.left) / r.width); });
+document.addEventListener('mouseup', () => weatherDragging = false);
+weatherTrack.addEventListener('touchstart', e => { weatherDragging = true; const r = weatherTrack.getBoundingClientRect(); setWeather((e.touches[0].clientX - r.left) / r.width); }, { passive: true });
+document.addEventListener('touchmove', e => { if (!weatherDragging) return; const r = weatherTrack.getBoundingClientRect(); setWeather((e.touches[0].clientX - r.left) / r.width); }, { passive: true });
+document.addEventListener('touchend', () => weatherDragging = false);
+
+const todLabels = [
+  'midnight deep blue hour','pre-dawn darkness','dawn first light',
+  'early morning warm light','mid-morning light','harsh midday sun',
+  'afternoon warm light','golden hour sunset','blue hour dusk','night'
+];
+
+const archetypeDesc = {
+  coastal: 'coastal environment, ocean proximity, dramatic cliffs or beach',
+  mountain: 'mountain landscape, pine forest, rocky elevated terrain',
+  desert: 'desert southwest landscape, red rock formations, sparse dry vegetation',
+  pnw: 'Pacific Northwest, dense forest, mossy trees, lush green environment',
+  suburban: 'suburban setting, residential neighborhood, manicured streets',
+  heartland: 'open plains, wide horizon, American heartland, big sky country',
+  urban: 'urban cityscape, city streets, architectural backdrop, buildings',
+  alpine: 'high alpine environment, snow-capped peaks, thin crisp air',
+  tropical: 'tropical environment, palm trees, lush dense foliage'
+};
+
+function goTo(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  const ni = document.getElementById('nav-' + id);
+  if (ni) ni.classList.add('active');
+  currentSection = id;
+  updatePrompt();
+}
+
+function setTarget(t) {
+  currentTarget = t;
+  document.querySelectorAll('.target-pill').forEach(p => p.classList.remove('active'));
+  document.querySelector('[data-target="' + t + '"]').classList.add('active');
+  updatePrompt();
+}
+
+function setRatio(label, param, size) {
+  currentRatio = { label, param, size };
+  document.querySelectorAll('.ratio-box').forEach(b => b.classList.remove('selected'));
+  const el = document.getElementById('ratio-' + label.replace(':',''));
+  if (el) el.classList.add('selected');
+  const parts = size.split('x');
+  const uw = Math.round(parseInt(parts[0]) * 3.36);
+  const uh = Math.round(parseInt(parts[1]) * 3.36);
+  document.getElementById('ratio-info').textContent = label + ' — ' + size + ' base → upscale target: ' + uw + '×' + uh;
+  updatePrompt();
+}
+
+function quickSelectCity(val) {
+  if (!val) return;
+  document.getElementById('location-input').value = val;
+  const map = { 'New York, NY':'urban','Los Angeles, CA':'coastal','Chicago, IL':'urban','Houston, TX':'suburban','Phoenix, AZ':'desert','Philadelphia, PA':'urban','San Antonio, TX':'heartland','San Diego, CA':'coastal','Dallas, TX':'heartland','San Jose, CA':'suburban' };
+  const arch = map[val];
+  if (arch) { const el = document.getElementById('arch-' + arch); if (el) el.checked = true; }
+  updatePrompt();
+}
+
+function toggleLandmark() {
+  landmarkEnabled = !landmarkEnabled;
+  const t = document.getElementById('landmark-toggle');
+  const p = document.getElementById('landmark-panel');
+  landmarkEnabled ? (t.classList.add('on'), p.classList.add('visible')) : (t.classList.remove('on'), p.classList.remove('visible'));
+  checkLandmarkConflict();
+  updatePrompt();
+}
+
+function toggleWeatherAmount(show) {
+  document.getElementById('weather-amount-panel').style.display = show ? 'block' : 'none';
+  updatePrompt();
+}
+
+// NOMINATIM GEOCODING
+async function geocodeInput(rawInput) {
+  const val = rawInput.trim();
+  if (!val) return null;
+
+  // Block geocoding if running from file:// (CORS restriction)
+  if (window.location.protocol === 'file:') return null;
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(val)}&format=json&addressdetails=1&limit=1&countrycodes=us`;
+
+    const resp = await fetch(url, {
+      method: 'GET',
+      headers: { 'Accept-Language': 'en' },
+      mode: 'cors'
+    });
+
+    if (!resp.ok) return null;
+    const data = await resp.json();
+
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result) return null;
+
+    const addr = result.address || {};
+    const displayName = result.display_name || '';
+
+    // Build a clean place description
+    const parts = [];
+    if (addr.tourism || addr.amenity || addr.building) parts.push(addr.tourism || addr.amenity || addr.building);
+    if (addr.neighbourhood || addr.suburb) parts.push(addr.neighbourhood || addr.suburb);
+    if (addr.city || addr.town || addr.village || addr.county) parts.push(addr.city || addr.town || addr.village || addr.county);
+    if (addr.state) parts.push(addr.state);
+
+    const placeName = parts.length ? parts.join(', ') : displayName.split(',').slice(0,3).join(',').trim();
+
+    // Determine terrain/environment type from OSM tags
+    const osmType = (result.type || '').toLowerCase();
+    const osmClass = (result.class || '').toLowerCase();
+    const nameStr = (result.display_name || '').toLowerCase();
+
+    let terrainHint = '';
+    if (/peak|mountain|hill|summit|observatory|ridge/i.test(nameStr)) terrainHint = 'elevated';
+    else if (/beach|coast|shore|bay|harbor/i.test(nameStr)) terrainHint = 'coastal';
+    else if (/desert|canyon|wash/i.test(nameStr)) terrainHint = 'desert';
+    else if (/forest|park|woods/i.test(nameStr)) terrainHint = 'forest';
+    else if (osmClass === 'place' && (addr.city || addr.town)) terrainHint = 'urban';
+    else if (addr.road || addr.highway) terrainHint = 'road';
+
+    return { placeName, terrainHint, lat: result.lat, lon: result.lon, raw: result };
+
+  } catch(e) {
+    console.warn('Nominatim error:', e);
+    return null;
+  }
+}
+
+function showGeoStatus(fieldId, msg, type) {
+  let el = document.getElementById('geo-status-' + fieldId);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'geo-status-' + fieldId;
+    el.style.cssText = 'font-size:11px;font-family:"DM Mono",monospace;margin-top:5px;padding:4px 8px;border-radius:4px;';
+    const input = document.getElementById(fieldId);
+    if (input && input.parentNode) input.parentNode.parentNode.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.color = type === 'success' ? 'var(--green)' : type === 'error' ? 'var(--red)' : 'var(--blue)';
+  el.style.background = type === 'success' ? 'var(--green-dim)' : type === 'error' ? 'var(--red-dim)' : 'var(--blue-dim)';
+  el.style.border = '1px solid ' + (type === 'success' ? 'rgba(126,200,164,0.2)' : type === 'error' ? 'rgba(224,112,112,0.2)' : 'rgba(122,175,212,0.2)');
+}
+
+async function interpretVantage() {
+  const val = document.getElementById('vantage-input').value.trim();
+  if (!val) return;
+
+  showGeoStatus('vantage-input', '⟳ Looking up location…', 'info');
+
+  const geo = await geocodeInput(val);
+  if (geo) {
+    document.getElementById('vantage-input').value = geo.placeName;
+    showGeoStatus('vantage-input', '✓ ' + geo.placeName, 'success');
+
+    // Auto-select vantage type from terrain hint
+    const lower = (geo.placeName + ' ' + val).toLowerCase();
+    let type = '';
+    if (/observatory|hilltop|hill|peak|summit|overlook|vista|mount /i.test(lower) || geo.terrainHint === 'elevated') type = 'vt-hilltop';
+    else if (/ridge|ridgeline/i.test(lower)) type = 'vt-ridge';
+    else if (/cliff|bluff|palisade/i.test(lower)) type = 'vt-cliff';
+    else if (/valley|basin|floor/i.test(lower)) type = 'vt-valley';
+    else if (/roof|rooftop|building|tower/i.test(lower)) type = 'vt-rooftop';
+    else if (/beach|shore|coast|pier/i.test(lower) || geo.terrainHint === 'coastal') type = 'vt-beach';
+    else if (/canyon rim|rim|gorge/i.test(lower)) type = 'vt-canyon-rim';
+    else if (/overlook|pullout|turnout|scenic/i.test(lower)) type = 'vt-overlook';
+    else type = 'vt-roadside';
+    const el = document.getElementById(type);
+    if (el) el.checked = true;
+  } else {
+    showGeoStatus('vantage-input', '⚠ Could not resolve — try a place name', 'error');
+    // Fall back to keyword interpret
+    const lower = val.toLowerCase();
+    let type = 'vt-roadside';
+    if (/observatory|hilltop|hill|peak|summit|overlook/i.test(lower)) type = 'vt-hilltop';
+    else if (/ridge/i.test(lower)) type = 'vt-ridge';
+    else if (/cliff|bluff/i.test(lower)) type = 'vt-cliff';
+    else if (/valley|basin/i.test(lower)) type = 'vt-valley';
+    else if (/roof|rooftop|tower/i.test(lower)) type = 'vt-rooftop';
+    else if (/beach|shore|coast/i.test(lower)) type = 'vt-beach';
+    const el = document.getElementById(type);
+    if (el) el.checked = true;
+  }
+  updatePrompt();
+}
+
+async function interpretViewTarget() {
+  const val = document.getElementById('viewtarget-input').value.trim();
+  if (!val) return;
+
+  showGeoStatus('viewtarget-input', '⟳ Looking up location…', 'info');
+
+  const geo = await geocodeInput(val);
+  if (geo) {
+    document.getElementById('viewtarget-input').value = geo.placeName;
+    showGeoStatus('viewtarget-input', '✓ ' + geo.placeName, 'success');
+
+    const lower = (geo.placeName + ' ' + val).toLowerCase();
+    let type = '';
+    if (/city|downtown|skyline|urban|angeles|york|chicago|dallas|houston|phoenix|denver/i.test(lower) || geo.terrainHint === 'urban') type = 'vvt-city';
+    else if (/mountain|range|peak|rockies|sierra|cascades/i.test(lower)) type = 'vvt-mountains';
+    else if (/ocean|sea|pacific|atlantic|gulf|bay/i.test(lower) || geo.terrainHint === 'coastal') type = 'vvt-ocean';
+    else if (/valley|basin|below/i.test(lower)) type = 'vvt-valley';
+    else if (/desert|mojave|sonoran|flats/i.test(lower) || geo.terrainHint === 'desert') type = 'vvt-desert';
+    else if (/forest|woods|trees/i.test(lower) || geo.terrainHint === 'forest') type = 'vvt-forest';
+    else if (/plains|prairie|flatland/i.test(lower)) type = 'vvt-plains';
+    else if (/canyon|gorge|ravine/i.test(lower)) type = 'vvt-canyon';
+    else if (/road|highway|route/i.test(lower)) type = 'vvt-road';
+    const el = document.getElementById(type);
+    if (el) el.checked = true;
+  } else {
+    showGeoStatus('viewtarget-input', '⚠ Could not resolve — try a place name', 'error');
+  }
+  updatePrompt();
+}
+
+async function interpretLocation() {
+  const loc = document.getElementById('location-input').value.trim();
+  if (!loc) return;
+
+  showGeoStatus('location-input', '⟳ Looking up location…', 'info');
+
+  const geo = await geocodeInput(loc);
+  let resolvedName = loc;
+
+  if (geo) {
+    resolvedName = geo.placeName;
+    document.getElementById('location-input').value = geo.placeName;
+    showGeoStatus('location-input', '✓ ' + geo.placeName, 'success');
+  } else {
+    showGeoStatus('location-input', '⚠ Could not resolve — using keyword fallback', 'error');
+  }
+
+  const lower = resolvedName.toLowerCase();
+  let arch = 'suburban', note = 'suburban environment';
+  if (/beach|coast|ocean|pacific|atlantic|harbor|bay|malibu|miami|san diego|santa monica/i.test(lower) || (geo && geo.terrainHint === 'coastal')) { arch = 'coastal'; note = 'coastal environment, ocean proximity'; }
+  else if (/mountain|alpine|aspen|vail|tahoe|flagstaff|boulder|breckenridge|rocky|peak|summit/i.test(lower) || (geo && geo.terrainHint === 'elevated')) { arch = 'mountain'; note = 'mountainous terrain, elevated'; }
+  else if (/desert|phoenix|vegas|palm springs|scottsdale|tucson|albuquerque|moab/i.test(lower) || (geo && geo.terrainHint === 'desert')) { arch = 'desert'; note = 'desert southwest terrain'; }
+  else if (/portland|seattle|eugene|olympia|tacoma|vancouver|rainier/i.test(lower)) { arch = 'pnw'; note = 'Pacific Northwest, lush and green'; }
+  else if (/new york|chicago|manhattan|brooklyn|philadelphia|boston|downtown/i.test(lower) || (geo && geo.terrainHint === 'urban')) { arch = 'urban'; note = 'dense urban environment'; }
+  else if (/kansas|iowa|nebraska|indiana|ohio|missouri|oklahoma|nashville|austin/i.test(lower)) { arch = 'heartland'; note = 'open plains, middle American landscape'; }
+  const el = document.getElementById('arch-' + arch);
+  if (el) el.checked = true;
+  if (!document.getElementById('location-notes').value) document.getElementById('location-notes').value = note;
+  updatePrompt();
+  if (!geo) notify('Keyword fallback → ' + arch + ' archetype', 'info');
+}
+
+// TOD DRAG
+const todTrack = document.getElementById('tod-track');
+const todHandle = document.getElementById('tod-handle');
+let todDragging = false;
+
+function setTod(pct) {
+  todPct = Math.max(0, Math.min(1, pct));
+  todHandle.style.left = (todPct * 100) + '%';
+  const idx = Math.min(todLabels.length - 1, Math.floor(todPct * todLabels.length));
+  document.getElementById('tod-label').textContent = todLabels[idx];
+  updatePrompt();
+}
+
+todTrack.addEventListener('mousedown', e => { todDragging = true; const r = todTrack.getBoundingClientRect(); setTod((e.clientX - r.left) / r.width); });
+document.addEventListener('mousemove', e => { if (!todDragging) return; const r = todTrack.getBoundingClientRect(); setTod((e.clientX - r.left) / r.width); });
+document.addEventListener('mouseup', () => todDragging = false);
+todTrack.addEventListener('touchstart', e => { todDragging = true; const r = todTrack.getBoundingClientRect(); setTod((e.touches[0].clientX - r.left) / r.width); }, { passive: true });
+document.addEventListener('touchmove', e => { if (!todDragging) return; const r = todTrack.getBoundingClientRect(); setTod((e.touches[0].clientX - r.left) / r.width); }, { passive: true });
+document.addEventListener('touchend', () => todDragging = false);
+
+function getVal(name) {
+  const el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : '';
+}
+
+function getChecked(ids) {
+  return ids.filter(id => { const el = document.getElementById(id); return el && el.checked; }).map(id => document.getElementById(id).value).filter(Boolean);
+}
+
+// LANDMARK CONFLICT CHECK
+const slotCanyonLandmarks = ['antelope canyon','slot canyon','canyon de chelly','bryce canyon','coyote butte'];
+const interiorLandmarks = ['antelope canyon','slot canyon','cave','gorge','narrows'];
+
+function checkLandmarkConflict() {
+  if (!landmarkEnabled) { hideLandmarkWarning(); return; }
+  const lname = document.getElementById('landmark-name').value.trim().toLowerCase();
+  const roadType = getVal('road-type');
+  const archetype = getVal('archetype');
+
+  let conflict = null;
+
+  // Slot canyon / interior landmarks conflict with open road scenes
+  if (interiorLandmarks.some(l => lname.includes(l))) {
+    if (roadType && roadType !== '') {
+      conflict = '"' + document.getElementById('landmark-name').value.trim() + '" is an interior/slot canyon — it conflicts with an open road scene. Consider removing the road type, or swap the landmark for Monument Valley, Sedona, or Zion for an open desert road.';
+    }
+  }
+
+  // Urban landmarks conflict with desert/mountain archetypes
+  const urbanLandmarks = ['space needle','empire state','golden gate','statue of liberty','willis tower','bean','gateway arch'];
+  if (urbanLandmarks.some(l => lname.includes(l)) && (archetype === 'desert' || archetype === 'mountain' || archetype === 'alpine')) {
+    conflict = '"' + document.getElementById('landmark-name').value.trim() + '" is an urban landmark — it may conflict with a ' + archetype + ' environment archetype. Consider switching archetype to Urban or Suburban.';
+  }
+
+  // Beach/coastal landmarks in desert
+  if ((lname.includes('pier') || lname.includes('beach') || lname.includes('boardwalk')) && archetype === 'desert') {
+    conflict = 'A coastal landmark conflicts with a desert archetype. Switch archetype to Coastal or remove the landmark.';
+  }
+
+  if (conflict) showLandmarkWarning(conflict);
+  else hideLandmarkWarning();
+}
+
+function showLandmarkWarning(msg) {
+  let w = document.getElementById('landmark-conflict-warning');
+  if (!w) {
+    w = document.createElement('div');
+    w.id = 'landmark-conflict-warning';
+    w.style.cssText = 'background:rgba(224,112,112,0.08);border:1px solid rgba(224,112,112,0.3);border-radius:8px;padding:10px 14px;font-size:12px;color:#e07070;line-height:1.6;margin-top:10px;';
+    document.getElementById('landmark-panel').appendChild(w);
+  }
+  w.innerHTML = '⚠ Landmark conflict: ' + msg;
+  w.style.display = 'block';
+}
+
+function hideLandmarkWarning() {
+  const w = document.getElementById('landmark-conflict-warning');
+  if (w) w.style.display = 'none';
+}
+
+function buildOutputPath(labelSuffix) {
+  const base = 'E:/AI/projects/0007_COMFY_BACKPLATER/OUTPUT IMAGES';
+  const custom = document.getElementById('output-folder').value.trim();
+  const folder = custom || base;
+  const loc = document.getElementById('location-input').value.trim().replace(/[^a-zA-Z0-9]/g,'').substring(0,12).toUpperCase() || 'BACKPLATE';
+  const arch = (getVal('archetype') || 'ENV').toUpperCase().substring(0,6);
+  const suffix = labelSuffix || 'SINGLE';
+  return folder + '/BP_' + loc + '_' + arch + '_' + suffix;
+}
+
+function buildPrompt(lightOverride) {
+  const parts = [];
+
+  // 1. SCENE TYPE — what kind of image this is (leads Flux's attention)
+  const imgStyle = getVal('img-style');
+  if (imgStyle) parts.push(imgStyle);
+
+  // 2. LOCATION — where
+  const locInput = document.getElementById('location-input').value.trim();
+  if (locInput) parts.push(locInput);
+
+  // 3. ENVIRONMENT ARCHETYPE — landscape character
+  const archetype = getVal('archetype');
+  if (archetype && archetypeDesc[archetype]) parts.push(archetypeDesc[archetype]);
+
+  // 4. LOCATION NOTES — extra spatial context
+  const locNotes = document.getElementById('location-notes').value.trim();
+  if (locNotes) parts.push(locNotes);
+
+  // 5. VANTAGE POINT + VIEW TARGET — spatial relationship
+  const vantageInput = document.getElementById('vantage-input').value.trim();
+  const vantageType = getVal('vantage-type');
+  const viewTargetInput = document.getElementById('viewtarget-input').value.trim();
+  const viewTargetType = getVal('view-target');
+
+  if (vantageInput || vantageType) {
+    const vParts = [];
+    if (vantageInput) vParts.push(vantageInput);
+    if (vantageType) vParts.push(vantageType);
+    parts.push('camera positioned at ' + vParts.join(', '));
+  }
+
+  if (viewTargetInput || viewTargetType) {
+    const vtParts = [];
+    if (viewTargetInput) vtParts.push(viewTargetInput);
+    if (viewTargetType) vtParts.push(viewTargetType);
+    parts.push('camera looking toward ' + vtParts.join(', '));
+  }
+
+  // 6. ROAD / SURFACE — ground plane (critical for vehicle placement)
+  const roadType = getVal('road-type');
+  if (roadType) parts.push(roadType);
+
+  // 6. SEASON
+  const season = getVal('season');
+  if (season) parts.push(season + ' season');
+
+  // 7. WEATHER — from slider
+  const wZone = getWeatherZone();
+  if (wZone.min > 0) {
+    const sub = document.querySelector('input[name="weather-sub"]:checked');
+    const weatherStr = sub ? sub.value : wZone.prompt;
+    parts.push(weatherStr);
+  }
+
+  // 8. GROUND CONDITIONS
+  const conditions = getChecked(['env-foliage','env-mud','env-snowground','env-wetroad','env-dust','env-bloom','env-frost','env-leaves','env-puddles']);
+  if (conditions.length) parts.push(...conditions);
+
+  // 9. LIGHT QUALITY — derived from TOD slider (no separate light quality pills)
+  // 10. (removed — sun position now implied by TOD)
+  // 11. TIME OF DAY
+  const todIdx = Math.min(todLabels.length - 1, Math.floor(todPct * todLabels.length));
+  if (!lightOverride) parts.push(todLabels[todIdx]);
+
+  // 12. SKY CHARACTER
+  const sky = getVal('sky');
+  if (sky) parts.push(sky);
+
+  // 13. COLOR GRADE / MOOD
+  const colorGrade = getVal('colorgrade');
+  if (colorGrade) parts.push(colorGrade);
+
+  // 14. LENS — perspective and distortion control
+  const lens = getVal('lens');
+  if (lens) parts.push(lens);
+
+  // 15. EYE HEIGHT
+  const eyeHeight = getVal('eye-height');
+  if (eyeHeight) parts.push(eyeHeight);
+
+  // 16. CAMERA DIRECTION
+  const camCardinal = getVal('cam-cardinal');
+  if (camCardinal) parts.push(camCardinal);
+
+  const lightRel = getVal('light-rel');
+  if (lightRel) parts.push(lightRel);
+
+  // 16. LANDMARK — placed late so it doesn't override scene structure
+  if (landmarkEnabled) {
+    const lname = document.getElementById('landmark-name').value.trim();
+    const lacc = getVal('landmark-accuracy');
+    const lplace = getVal('landmark-placement');
+    if (lname) parts.push([lname, lacc, lplace].filter(Boolean).join(', '));
+  }
+
+  // 18. EMPTY SCENE — inject into positive prompt
+  if (emptySceneEnabled) {
+    parts.push('empty scene, no vehicles, no cars, no people, no figures, no pedestrians');
+  }
+
+  // 19. QUALITY DESCRIPTORS — always last
+  const quality = getChecked(['q-8k','q-sharp','q-photo','q-award','q-wide','q-empty']);
+  if (quality.length) parts.push(...quality);
+
+  // Format by target
+  let prompt = parts.filter(Boolean).join(', ');
+
+  if (currentTarget === 'mj') {
+    prompt += ' ' + currentRatio.param + ' --style raw --stylize 600 --v 7';
+  } else if (currentTarget === 'imagen') {
+    prompt = 'Photorealistic environment scene: ' + prompt;
+  } else if (currentTarget === 'chatgpt') {
+    prompt = 'Generate a photorealistic environment scene with no vehicles and no people: ' + prompt + '. Do not add text or watermarks.';
+  }
+
+  return prompt;
+}
+
+function buildNegative() {
+  const base = [
+    'watermark','text overlay','logo','CGI look','artificial studio lighting',
+    'cartoon','illustration','painting','overexposed','blown highlights',
+    'blurry','low resolution','noise','grain','lens flare',
+    'chromatic aberration','duplicate elements','distorted'
+  ];
+  // Empty scene reinforcement in negative
+  if (emptySceneEnabled) {
+    base.unshift('vehicles','cars','trucks','SUV','people','figures','pedestrians','crowds');
+  }
+  const custom = document.getElementById('negative-prompt').value.trim();
+  if (custom) base.push(...custom.split(',').map(s => s.trim()).filter(Boolean));
+  if (currentTarget === 'mj') return 'Use --no flag: --no ' + base.slice(0,8).join(', ');
+  return base.join(', ');
+}
+
+function buildNotes() {
+  const arch = getVal('archetype') || 'not set';
+  const ratio = currentRatio.size;
+  const target = currentTarget.toUpperCase();
+  const lightQ = getVal('lightquality') || 'not set';
+
+  const lines = [
+    'TARGET: ' + target,
+    'RESOLUTION: Generate at ' + ratio + ', upscale 4x via Ultimate SD Upscale',
+    'UPSCALE TARGET: ~' + Math.round(parseInt(ratio.split('x')[0]) * 3.36) + 'x' + Math.round(parseInt(ratio.split('x')[1]) * 3.36),
+    '',
+    'SCENE PROFILE:',
+    '  Archetype: ' + arch,
+    '  Light: ' + lightQ,
+    '',
+    'FLUX SETTINGS (recommended):',
+    '  Model: Flux Dev',
+    '  Sampler: euler or dpmpp_2m',
+    '  Steps: 28–35',
+    '  CFG: 3.5–4.5',
+    '  Resolution: ' + ratio,
+    '',
+    'USAGE IN COMPOSITE:',
+    '  → Feed this backplate as IP-Adapter (style ref)',
+    '  → Weight: 0.3–0.5 (environment only)',
+    '  → Pair with R2 render as ControlNet (depth/canny)',
+    '  → Use composite prompt generator for final image',
+  ];
+
+  if (landmarkEnabled) {
+    const lname = document.getElementById('landmark-name').value.trim();
+    const lref = document.getElementById('landmark-refnote').value.trim();
+    if (lname) { lines.push('', 'LANDMARK: ' + lname); }
+    if (lref) { lines.push('  Ref: ' + lref); }
+    if (lname) lines.push('  → Load as separate IP-Adapter at 0.35 weight');
+  }
+
+  return lines.join('\n');
+}
+
+function toggleEmptyScene() {
+  emptySceneEnabled = !emptySceneEnabled;
+  const t = document.getElementById('empty-scene-toggle');
+  emptySceneEnabled ? t.classList.add('on') : t.classList.remove('on');
+  updatePrompt();
+}
+
+function clearAll() {
+  // Text inputs and textareas
+  document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+    if (el.id === 'output-folder') return; // keep output folder
+    el.value = '';
+  });
+  // Radio buttons — uncheck all
+  document.querySelectorAll('input[type="radio"]').forEach(el => {
+    el.checked = false;
+  });
+  // Checkboxes — uncheck all
+  document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+    el.checked = false;
+  });
+  // Clear vantage and view target
+  const vantageEl = document.getElementById('vantage-input');
+  if (vantageEl) vantageEl.value = '';
+  const vtEl = document.getElementById('viewtarget-input');
+  if (vtEl) vtEl.value = '';
+  // Reset empty scene to on
+  emptySceneEnabled = true;
+  const est = document.getElementById('empty-scene-toggle');
+  if (est) est.classList.add('on');
+  // Re-check 85mm lens default
+  const lens85 = document.getElementById('lens-85');
+  if (lens85) lens85.checked = true;
+  // Reset TOD to golden hour
+  setTod(0.35);
+  // Reset weather to clear
+  setWeather(0);
+  // Reset landmark
+  if (landmarkEnabled) toggleLandmark();
+  // Reset ratio to 16:9
+  setRatio('16:9', '--ar 16:9', '1216x684');
+  updatePrompt();
+  notify('All fields cleared', 'info');
+}
+
+function copyOutputPath() {
+  const el = document.getElementById('output-path-preview');
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent.trim()).then(() => notify('Path copied — paste into ComfyUI filename_prefix', 'success'));
+}
+
+function updatePrompt() {
+  const prompt = buildPrompt();
+  const neg = buildNegative();
+  const notes = buildNotes();
+
+  document.getElementById('prompt-output').textContent = prompt || 'Configure settings above…';
+  document.getElementById('negative-output').textContent = neg;
+  document.getElementById('notes-output').textContent = notes;
+
+  // Update output path preview
+  const pathEl = document.getElementById('output-path-preview');
+  if (pathEl) pathEl.textContent = buildOutputPath('SINGLE');
+
+  // Run landmark conflict check
+  checkLandmarkConflict();
+
+  const count = prompt.split(',').filter(s => s.trim()).length;
+  const dot = document.getElementById('status-dot');
+  const lbl = document.getElementById('status-label');
+  if (count > 8) { dot.style.background = 'var(--green)'; lbl.textContent = count + ' elements'; }
+  else if (count > 2) { dot.style.background = 'var(--accent2)'; lbl.textContent = 'building…'; }
+  else { dot.style.background = 'var(--text3)'; lbl.textContent = 'empty'; }
+
+  updateBatch();
+}
+
+function updateBatch() {
+  const variants = [
+    { id:'bv-golden', label:'GOLDEN', value:'warm golden hour light, long shadows, sun low on horizon' },
+    { id:'bv-blue', label:'BLUEHOUR', value:'cool blue hour, dusk, twilight ambiance' },
+    { id:'bv-overcast', label:'OVERCAST', value:'soft overcast diffused light, flat even exposure' },
+    { id:'bv-harsh', label:'MIDDAY', value:'harsh midday sun, sharp shadows, high contrast' },
+    { id:'bv-storm', label:'STORM', value:'dramatic storm light, dark sky, god rays' },
+    { id:'bv-night', label:'NIGHT', value:'night, ambient light, dark sky' },
+  ];
+
+  const selected = variants.filter(v => { const el = document.getElementById(v.id); return el && el.checked; });
+  const container = document.getElementById('batch-output');
+
+  if (!selected.length) {
+    container.innerHTML = '<div class="prompt-empty">Select lighting variants in Format & Batch to generate multiple prompts for the same scene.</div>';
+    return;
+  }
+
+  container.innerHTML = selected.map((v, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const p = buildPrompt(v.value);
+    const path = buildOutputPath(v.label + '_' + num);
+    return `<div class="prompt-label" style="margin-top:16px">${path}</div><div class="prompt-text">${p}</div>`;
+  }).join('');
+}
+
+function generateAll() {
+  updatePrompt();
+  switchTab('batch');
+  notify('Batch generated — check Batch tab', 'success');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.output-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.prompt-block').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('pb-' + tab).classList.add('active');
+}
+
+function copyPrompt() {
+  let text = '';
+  if (currentTab === 'single') text = document.getElementById('prompt-output').textContent;
+  else if (currentTab === 'batch') {
+    document.querySelectorAll('#batch-output .prompt-label, #batch-output .prompt-text').forEach(el => { text += el.textContent + '\n'; if (el.classList.contains('prompt-text')) text += '\n'; });
+  }
+  else if (currentTab === 'negative') text = document.getElementById('negative-output').textContent;
+  else if (currentTab === 'notes') text = document.getElementById('notes-output').textContent;
+  navigator.clipboard.writeText(text.trim()).then(() => notify('Copied to clipboard', 'success'));
+}
+
+function downloadPrompts() {
+  const loc = document.getElementById('location-input').value.trim().replace(/[^a-zA-Z0-9]/g,'').substring(0,16) || 'Backplate';
+  let content = '=== BACKPLATE ENVIRONMENT GENERATOR ===\n';
+  content += 'Target: ' + currentTarget.toUpperCase() + '\n';
+  content += 'Generated: ' + new Date().toLocaleString() + '\n\n';
+  content += '--- SAVE IMAGE PREFIX (paste into ComfyUI filename_prefix) ---\n' + buildOutputPath('SINGLE') + '\n\n';
+  content += '--- ENVIRONMENT PROMPT ---\n' + document.getElementById('prompt-output').textContent + '\n\n';
+  content += '--- NEGATIVE PROMPT ---\n' + document.getElementById('negative-output').textContent + '\n\n';
+  content += '--- FLUX NOTES ---\n' + document.getElementById('notes-output').textContent + '\n\n';
+  const batchBlocks = document.querySelectorAll('#batch-output .prompt-text');
+  const batchLabels = document.querySelectorAll('#batch-output .prompt-label');
+  if (batchBlocks.length) {
+    content += '--- BATCH PROMPTS ---\n';
+    batchBlocks.forEach((b, i) => { content += (batchLabels[i] ? batchLabels[i].textContent + '\n' : '') + b.textContent + '\n\n'; });
+  }
+  const blob = new Blob([content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = loc + '_ENV_' + currentTarget.toUpperCase() + '.txt';
+  a.click();
+  notify('Downloaded .txt', 'success');
+}
+
+// PRESETS
+function getState() {
+  const state = {};
+  document.querySelectorAll('input[type="text"],input[type="number"],select,textarea').forEach(el => { if (el.id) state[el.id] = el.value; });
+  document.querySelectorAll('input[type="radio"]:checked').forEach(el => { state['radio_' + el.name] = el.value; });
+  document.querySelectorAll('input[type="checkbox"]').forEach(el => { if (el.id) state['cb_' + el.id] = el.checked; });
+  state._todPct = todPct;
+  state._target = currentTarget;
+  state._ratio = currentRatio;
+  state._landmark = landmarkEnabled;
+  return state;
+}
+
+function loadState(state) {
+  Object.entries(state).forEach(([k, v]) => {
+    if (k.startsWith('radio_')) {
+      const el = document.querySelector('input[name="' + k.replace('radio_','') + '"][value="' + v + '"]');
+      if (el) el.checked = true;
+    } else if (k.startsWith('cb_')) {
+      const el = document.getElementById(k.replace('cb_',''));
+      if (el && el.type === 'checkbox') el.checked = v;
+    } else if (!k.startsWith('_')) {
+      const el = document.getElementById(k);
+      if (el) el.value = v;
+    }
+  });
+  if (state._todPct !== undefined) setTod(state._todPct);
+  if (state._target) setTarget(state._target);
+  if (state._ratio) setRatio(state._ratio.label, state._ratio.param, state._ratio.size);
+  if (state._landmark !== undefined) { landmarkEnabled = !state._landmark; toggleLandmark(); }
+  updatePrompt();
+}
+
+function savePreset() {
+  const name = document.getElementById('preset-name-input').value.trim();
+  if (!name) { notify('Enter a preset name', 'info'); return; }
+  const idx = presets.findIndex(p => p.name === name);
+  const preset = { name, state: getState(), created: new Date().toISOString(), target: currentTarget };
+  if (idx >= 0) presets[idx] = preset; else presets.push(preset);
+  document.getElementById('preset-name-input').value = '';
+  renderPresets();
+  notify('Saved: ' + name, 'success');
+}
+
+function renderPresets() {
+  const c = document.getElementById('preset-list');
+  if (!presets.length) { c.innerHTML = '<div style="font-size:12px;color:var(--text3);font-style:italic;padding:16px 0;text-align:center;">No presets saved yet</div>'; return; }
+  c.innerHTML = presets.map((p, i) => `
+    <div class="preset-item">
+      <div><div class="preset-item-name">${p.name}</div><div class="preset-item-meta">${p.target.toUpperCase()} · ${new Date(p.created).toLocaleDateString()}</div></div>
+      <div class="preset-item-actions">
+        <button class="load" onclick="loadPreset(${i})">Load</button>
+        <button onclick="renamePreset(${i})">Rename</button>
+        <button class="del" onclick="deletePreset(${i})">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+function loadPreset(i) { loadState(presets[i].state); notify('Loaded: ' + presets[i].name, 'success'); goTo('location'); }
+function renamePreset(i) { const n = prompt('Rename:', presets[i].name); if (n && n.trim()) { presets[i].name = n.trim(); renderPresets(); notify('Renamed', 'success'); } }
+function deletePreset(i) { if (confirm('Delete "' + presets[i].name + '"?')) { presets.splice(i, 1); renderPresets(); notify('Deleted', 'info'); } }
+
+function exportPresets() {
+  if (!presets.length) { notify('No presets to export', 'info'); return; }
+  const blob = new Blob([JSON.stringify(presets, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'backplate_env_presets.json'; a.click();
+  notify('Exported ' + presets.length + ' preset(s)', 'success');
+}
+
+function importPresets(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => { try { const d = JSON.parse(ev.target.result); if (Array.isArray(d)) { presets = [...presets, ...d]; renderPresets(); notify('Imported ' + d.length + ' preset(s)', 'success'); } } catch { notify('Invalid JSON', 'info'); } };
+  r.readAsText(file);
+}
+
+function notify(msg, type) {
+  const n = document.getElementById('notification');
+  n.textContent = msg; n.className = 'notification ' + type; n.style.display = 'block';
+  setTimeout(() => n.style.display = 'none', 2600);
+}
+
+// Detect file:// and show warning
+if (window.location.protocol === 'file:') {
+  document.getElementById('cors-warning').style.display = 'block';
+}
+
+updatePrompt();
+</script>
+</body>
+</html>
